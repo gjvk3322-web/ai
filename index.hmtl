@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STRATEGY NAVIGATOR | 사업 전략 수립기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;600;700;800&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        
+        .nav-container { max-width: 1400px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
+        .section-header { font-size: 1.25rem; font-weight: 800; color: #1e293b; margin-bottom: 16px; display: flex; align-items: center; border-bottom: 3px solid #f1f5f9; padding-bottom: 10px; }
+        .section-header i { color: #6366f1; margin-right: 10px; font-size: 1.4rem; }
+
+        /* OKR 스타일 */
+        .okr-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .o-input { font-size: 1.2rem; font-weight: 800; color: #312e81; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 16px; width: 100%; outline: none; transition: all 0.2s; }
+        .o-input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+        
+        .kr-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+        .kr-badge { background: #1e293b; color: white; font-weight: 800; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; }
+        .kr-input { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; outline: none; font-size: 0.95rem; }
+        .kr-input:focus { border-color: #64748b; }
+
+        /* ICE 매트릭스 스타일 */
+        .ice-table { width: 100%; text-align: left; border-collapse: separate; border-spacing: 0; }
+        .ice-table th { background: #f8fafc; color: #475569; font-weight: 700; font-size: 0.85rem; padding: 12px; border-bottom: 2px solid #e2e8f0; }
+        .ice-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .ice-input { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; width: 100%; outline: none; font-size: 0.9rem; }
+        .score-input { width: 60px; text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font-weight: bold; color: #3b82f6; outline: none; }
+        .total-score { font-size: 1.1rem; font-weight: 900; color: #ef4444; background: #fee2e2; padding: 4px 12px; border-radius: 20px; display: inline-block; min-width: 50px; text-align: center; }
+
+        /* AI 프롬프트 스타일 */
+        .ai-prompt-box { background: #1e293b; color: #a5b4fc; border-radius: 12px; padding: 20px; font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; line-height: 1.6; position: relative; }
+        .ai-prompt-box textarea { width: 100%; background: transparent; border: none; color: #e0e7ff; outline: none; resize: none; min-height: 180px; }
+    </style>
+</head>
+<body class="py-10 px-6">
+
+    <div class="max-w-[1400px] mx-auto mb-8 flex justify-between items-end no-print">
+        <div>
+            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight">STRATEGY <span class="text-indigo-600">NAVIGATOR</span></h1>
+            <p class="text-slate-500 mt-2 font-semibold">목표 설정 ➔ 아이디어 우선순위 평가 ➔ AI 자동 분석 의뢰</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="resetAll()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-600 px-5 py-3 rounded-lg font-bold transition-all shadow-sm">
+                <i class="fas fa-trash-alt mr-2"></i> 캔버스 비우기
+            </button>
+            <button onclick="exportPDF()" class="bg-slate-800 hover:bg-slate-900 text-white px-6 py-3 rounded-lg font-bold transition-all shadow-md">
+                <i class="fas fa-file-pdf mr-2"></i> PDF 보고서 출력
+            </button>
+        </div>
+    </div>
+
+    <div class="nav-container" id="capture-area">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            <div class="okr-box">
+                <div class="section-header"><i class="fas fa-bullseye"></i> STEP 1. OKR (목표와 핵심 결과)</div>
+                <p class="text-sm text-slate-500 mb-4">가슴 뛰는 단 하나의 목표와, 이를 증명할 객관적인 숫자 3가지를 적어보세요.</p>
+                
+                <div class="mb-6">
+                    <label class="block text-xs font-bold text-indigo-600 mb-2 uppercase tracking-wider">Objective (궁극적 목표)</label>
+                    <input type="text" id="obj-input" class="o-input" placeholder="예: 업계 1위 유아용 매트 브랜드로 시장 지배력 확보" oninput="generatePrompt()">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">Key Results (측정 가능한 핵심 결과)</label>
+                    <div class="kr-row">
+                        <span class="kr-badge">KR 1</span>
+                        <input type="text" id="kr1-input" class="kr-input" placeholder="예: 2분기 내 자사몰 매출 50억 달성" oninput="generatePrompt()">
+                    </div>
+                    <div class="kr-row">
+                        <span class="kr-badge">KR 2</span>
+                        <input type="text" id="kr2-input" class="kr-input" placeholder="예: 신규 1,000 매트 시장 점유율 30% 확보" oninput="generatePrompt()">
+                    </div>
+                    <div class="kr-row">
+                        <span class="kr-badge">KR 3</span>
+                        <input type="text" id="kr3-input" class="kr-input" placeholder="예: 인스타그램 팔로워 5만 명 돌파" oninput="generatePrompt()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="okr-box bg-slate-50 border-none shadow-inner">
+                <div class="section-header"><i class="fas fa-chess-knight"></i> STEP 2. 현황 및 제약 조건</div>
+                <p class="text-sm text-slate-500 mb-4">AI가 더 현실적인 전략을 짤 수 있도록 현재의 자본, 인력, 시장 상황을 알려주세요.</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">우리 회사의 강점 (무기)</label>
+                        <textarea id="strength-input" class="w-full border border-slate-300 rounded-lg p-3 outline-none text-sm h-[80px]" placeholder="예: 기존 고객 데이터베이스 10만 명 보유, 제품 개발력 우수" oninput="generatePrompt()"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">현재의 제약 조건 (걸림돌)</label>
+                        <textarea id="constraint-input" class="w-full border border-slate-300 rounded-lg p-3 outline-none text-sm h-[80px]" placeholder="예: 마케팅 예산이 월 1,000만 원으로 제한적임, 오프라인 영업 인력 부족" oninput="generatePrompt()"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-10">
+            <div class="section-header"><i class="fas fa-sort-amount-down"></i> STEP 3. 아이디어 ICE 우선순위 평가</div>
+            <p class="text-sm text-slate-600 mb-4 bg-blue-50 p-3 rounded-lg border border-blue-100">
+                💡 <b>ICE 스코어란?</b> 떠오르는 아이디어를 <b>I</b>mpact(파급력), <b>C</b>onfidence(확신), <b>E</b>ase(실행 용이성) 3가지 기준으로 1~10점 평가하여 합산하는 기법입니다. 점수가 높은 것부터 먼저 실행하세요!
+            </p>
+            
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="ice-table" id="ice-table">
+                    <thead>
+                        <tr>
+                            <th width="40%">전략 아이디어 (Initiative)</th>
+                            <th width="12%" class="text-center" title="이 전략이 목표 달성에 얼마나 큰 영향을 미칠까?">Impact (1-10)</th>
+                            <th width="12%" class="text-center" title="이 전략이 성공할 것이라는 확신이 얼마나 있나?">Confidence (1-10)</th>
+                            <th width="12%" class="text-center" title="비용/시간 측면에서 얼마나 쉽게 당장 실행할 수 있나?">Ease (1-10)</th>
+                            <th width="14%" class="text-center">Total Score</th>
+                            <th width="10%" class="text-center no-print">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ice-body">
+                        </tbody>
+                </table>
+                <button onclick="addIceRow()" class="w-full py-3 bg-slate-50 text-slate-500 font-bold hover:bg-slate-100 transition-colors no-print border-t border-slate-200">
+                    <i class="fas fa-plus-circle mr-1"></i> 새 아이디어 추가하기
+                </button>
+            </div>
+        </div>
+
+        <div class="relative mt-12 no-print border-t-2 border-dashed border-slate-200 pt-8">
+            <div class="section-header"><i class="fas fa-robot"></i> STEP 4. AI 컨설턴트 의뢰하기</div>
+            <p class="text-sm text-slate-500 mb-4">위에서 작성한 내용을 바탕으로 AI에게 던질 완벽한 질문이 완성되었습니다. 복사해서 저(제미나이)에게 보내주세요!</p>
+            
+            <div class="ai-prompt-box">
+                <button onclick="copyPrompt()" class="absolute top-4 right-4 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded font-bold shadow transition-all text-sm">
+                    <i class="fas fa-copy mr-1"></i> 프롬프트 복사하기
+                </button>
+                <textarea id="ai-prompt-output" readonly>데이터를 입력하시면 AI 프롬프트가 자동으로 생성됩니다.</textarea>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="toast" class="fixed bottom-[-100px] left-1/2 transform -translate-x-1/2 bg-indigo-600 text-white px-6 py-3 rounded-lg shadow-xl z-50 font-bold transition-all duration-300 opacity-0"></div>
+
+    <script>
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.replace('bottom-[-100px]', 'bottom-10');
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.replace('bottom-10', 'bottom-[-100px]');
+                toast.classList.replace('opacity-100', 'opacity-0');
+            }, 3000);
+        }
+
+        // ICE 행 관리 로직
+        let iceRows = [];
+        
+        function initIceRows() {
+            const saved = localStorage.getItem('nav_ice_rows');
+            if(saved) {
+                iceRows = JSON.parse(saved);
+            } else {
+                // 초기 기본 2줄 제공
+                iceRows = [
+                    { id: 1, idea: '', i: '', c: '', e: '' },
+                    { id: 2, idea: '', i: '', c: '', e: '' }
+                ];
+            }
+            renderIceTable();
+        }
+
+        function addIceRow() {
+            iceRows.push({ id: Date.now(), idea: '', i: '', c: '', e: '' });
+            renderIceTable();
+            saveData();
+        }
+
+        function removeIceRow(id) {
+            iceRows = iceRows.filter(row => row.id !== id);
+            renderIceTable();
+            saveData();
+            generatePrompt();
+        }
+
+        function calculateScore(i, c, e) {
+            const vI = parseInt(i) || 0;
+            const vC = parseInt(c) || 0;
+            const vE = parseInt(e) || 0;
+            return vI + vC + vE;
+        }
+
+        function updateIceData(id, field, value) {
+            const row = iceRows.find(r => r.id === id);
+            if(row) {
+                // 숫자 필드는 1~10 제한
+                if(['i', 'c', 'e'].includes(field)) {
+                    let num = parseInt(value);
+                    if(num < 1) num = 1;
+                    if(num > 10) num = 10;
+                    row[field] = isNaN(num) ? '' : num;
+                } else {
+                    row[field] = value;
+                }
+                saveData();
+                renderIceTable(); // 점수 업데이트를 위해 다시 그림
+                generatePrompt();
+            }
+        }
+
+        function renderIceTable() {
+            const tbody = document.getElementById('ice-body');
+            tbody.innerHTML = '';
+            
+            // 점수가 높은 순으로 보여주고 싶다면 정렬 로직 추가 가능 (현재는 입력 순서 유지)
+            
+            iceRows.forEach(row => {
+                const total = calculateScore(row.i, row.c, row.e);
+                const scoreDisplay = total > 0 ? total : '-';
+                // 점수에 따라 색상 변화 (20 이상은 매우 좋음)
+                const scoreColor = total >= 24 ? 'bg-indigo-100 text-indigo-700' : (total >= 18 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500');
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><input type="text" class="ice-input" placeholder="예: 맘카페 한정판 공동구매 진행" value="${row.idea}" onchange="updateIceData(${row.id}, 'idea', this.value)"></td>
+                        <td class="text-center"><input type="number" min="1" max="10" class="score-input" value="${row.i}" onchange="updateIceData(${row.id}, 'i', this.value)"></td>
+                        <td class="text-center"><input type="number" min="1" max="10" class="score-input" value="${row.c}" onchange="updateIceData(${row.id}, 'c', this.value)"></td>
+                        <td class="text-center"><input type="number" min="1" max="10" class="score-input" value="${row.e}" onchange="updateIceData(${row.id}, 'e', this.value)"></td>
+                        <td class="text-center"><span class="total-score ${scoreColor}">${scoreDisplay}</span></td>
+                        <td class="text-center no-print"><button onclick="removeIceRow(${row.id})" class="text-slate-400 hover:text-red-500"><i class="fas fa-trash"></i></button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // 전체 데이터 저장 (새로고침 방어)
+        const textFields = ['obj-input', 'kr1-input', 'kr2-input', 'kr3-input', 'strength-input', 'constraint-input'];
+        
+        function saveData() {
+            const data = {};
+            textFields.forEach(id => { data[id] = document.getElementById(id).value; });
+            localStorage.setItem('nav_text_data', JSON.stringify(data));
+            localStorage.setItem('nav_ice_rows', JSON.stringify(iceRows));
+        }
+
+        function loadData() {
+            const savedText = localStorage.getItem('nav_text_data');
+            if(savedText) {
+                const data = JSON.parse(savedText);
+                textFields.forEach(id => {
+                    if(data[id]) document.getElementById(id).value = data[id];
+                });
+            }
+            initIceRows();
+            generatePrompt();
+        }
+
+        // 🌟 핵심 기능: AI 프롬프트 자동 생성
+        function generatePrompt() {
+            const obj = document.getElementById('obj-input').value || "[목표 미입력]";
+            const kr1 = document.getElementById('kr1-input').value || "-";
+            const kr2 = document.getElementById('kr2-input').value || "-";
+            const kr3 = document.getElementById('kr3-input').value || "-";
+            const strength = document.getElementById('strength-input').value || "특별한 강점 없음";
+            const constraint = document.getElementById('constraint-input').value || "특별한 제약 조건 없음";
+
+            // ICE 아이디어 중 점수가 높은 것 3개만 추출
+            const validIdeas = iceRows.filter(r => r.idea.trim() !== '');
+            const sortedIdeas = validIdeas.sort((a, b) => calculateScore(b.i, b.c, b.e) - calculateScore(a.i, a.c, a.e));
+            
+            let ideaListText = "";
+            if(sortedIdeas.length > 0) {
+                sortedIdeas.forEach((r, idx) => {
+                    const score = calculateScore(r.i, r.c, r.e);
+                    ideaListText += `  ${idx+1}. ${r.idea} (ICE 평가 점수: ${score}/30)\n`;
+                });
+            } else {
+                ideaListText = "  [현재 브레인스토밍된 아이디어 없음]\n";
+            }
+
+            const prompt = `안녕, 제미나이! 나는 우리 회사의 새로운 사업 전략을 수립하고 있어. 
+아래 내가 작성한 OKR(목표)과 현재 상황, 그리고 내부적으로 도출한 아이디어들을 검토해 줘.
+
+[1. 우리의 목표 (OKR)]
+- Objective (궁극적 목표): ${obj}
+- Key Results 1: ${kr1}
+- Key Results 2: ${kr2}
+- Key Results 3: ${kr3}
+
+[2. 우리의 현황과 제약 조건]
+- 강점 및 무기: ${strength}
+- 한계 및 제약 조건: ${constraint}
+
+[3. 내부적으로 도출한 실행 아이디어 (우선순위 순)]
+${ideaListText}
+
+[요청 사항]
+1. 내가 설정한 OKR이 현실적이고 상호 연관성이 있는지 평가해 줘.
+2. 내가 도출한 아이디어들 중, 우리의 '제약 조건'을 고려했을 때 가장 타당한 것은 무엇인지 분석해 줘.
+3. 이 목표를 달성하기 위해 내가 미처 생각하지 못한 '완전히 새로운 대안(Plan B)'을 2가지만 추가로 제안해 줘.
+답변은 실무에 당장 적용할 수 있게 구체적이고 직관적인 컨설팅 톤으로 부탁해.`;
+
+            document.getElementById('ai-prompt-output').value = prompt;
+        }
+
+        function copyPrompt() {
+            const promptText = document.getElementById('ai-prompt-output');
+            promptText.select();
+            document.execCommand('copy');
+            showToast("AI 프롬프트가 복사되었습니다! 채팅창에 붙여넣기 하세요.");
+        }
+
+        function resetAll() {
+            if(confirm("모든 데이터를 지우고 처음부터 다시 시작하시겠습니까?")) {
+                localStorage.removeItem('nav_text_data');
+                localStorage.removeItem('nav_ice_rows');
+                location.reload();
+            }
+        }
+
+        function exportPDF() {
+            const element = document.getElementById('capture-area');
+            const opt = { margin: 10, filename: `Strategy_Navigator.pdf`, image: { type: 'jpeg', quality: 1 }, html2canvas: { scale: 1.5, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' } };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        window.onload = loadData;
+    </script>
+</body>
+</html>
